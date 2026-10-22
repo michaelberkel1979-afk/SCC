@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="de" class="h-full bg-slate-950">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Schiff, Kapitän und Mannschaft (6-5-4)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ocean: {
+                            950: '#030712',
+                            900: '#0a1128',
+                            800: '#101f42',
+                            700: '#1c315e',
+                            600: '#25447e'
+                        },
+                        gold: {
+                            300: '#fbe29d',
+                            400: '#f5c862',
+                            500: '#e5a932',
+                            600: '#c2831e',
+                            700: '#965e13'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['Cinzel', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at 50% 0%, #1c315e 0%, #0a1128 60%, #030712 100%);
+            color: #f1f5f9;
+            touch-action: manipulation;
+        }
+
+        /* 3D Visual Styling for Dice */
+        .dice-box {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(145deg, #ffffff, #e2e8f0);
+            border-radius: 14px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            padding: 7px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5), inset 0 2px 3px rgba(255,255,255,0.9);
+            transition: transform 0.15s ease-out, box-shadow 0.2s ease, border-color 0.2s ease;
+            position: relative;
+            user-select: none;
+        }
+
+        @media (max-width: 400px) {
+            .dice-box {
+                width: 54px;
+                height: 54px;
+                padding: 5px;
+                border-radius: 12px;
+            }
+        }
+
+        .dot-slot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dot-pip {
+            width: 72%;
+            height: 72%;
+            background-color: #0f172a;
+            border-radius: 50%;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+        }
+
+        /* Locked Dice Highlights */
+        .dice-box.locked-ship {
+            background: linear-gradient(145deg, #eff6ff, #bfdbfe);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.6), inset 0 0 4px #3b82f6;
+            border: 2px solid #3b82f6;
+        }
+        .dice-box.locked-ship .dot-pip { background-color: #1d4ed8; }
+
+        .dice-box.locked-captain {
+            background: linear-gradient(145deg, #fffbe3, #fde68a);
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.6), inset 0 0 4px #f59e0b;
+            border: 2px solid #f59e0b;
+        }
+        .dice-box.locked-captain .dot-pip { background-color: #b45309; }
+
+        .dice-box.locked-crew {
+            background: linear-gradient(145deg, #ecfdf5, #a7f3d0);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.6), inset 0 0 4px #10b981;
+            border: 2px solid #10b981;
+        }
+        .dice-box.locked-crew .dot-pip { background-color: #047857; }
+
+        .dice-box.locked-cargo {
+            background: linear-gradient(145deg, #faf5ff, #e9d5ff);
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.5), inset 0 0 4px #a855f7;
+            border: 2px solid #a855f7;
+        }
+        .dice-box.locked-cargo .dot-pip { background-color: #7e22ce; }
+
+        /* Smooth rolling animation */
+        .rolling-animation {
+            animation: diceRollSpin 0.4s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+        }
+
+        @keyframes diceRollSpin {
+            0% { transform: rotate(0deg) scale(0.9) translateY(-4px); }
+            50% { transform: rotate(180deg) scale(1.1) translateY(4px); }
+            100% { transform: rotate(360deg) scale(0.9) translateY(-4px); }
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #030712; }
+        ::-webkit-scrollbar-thumb { background: #1c315e; border-radius: 2px; }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans antialiased select-none">
+
+    <!-- Top Navigation Header -->
+    <header class="border-b border-slate-800/80 bg-ocean-950/80 backdrop-blur sticky top-0 z-30 px-4 py-3">
+        <div class="max-w-xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="p-2 bg-gold-500/10 border border-gold-500/30 rounded-xl text-gold-400">
+                    <i data-lucide="anchor" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-serif text-base sm:text-lg font-bold text-gold-300 tracking-wider">SCHIFF 6 • 5 • 4</h1>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Kapitän & Mannschaft</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="openRulesBtn" class="p-2 rounded-xl bg-ocean-800 hover:bg-ocean-700 border border-slate-700/60 text-slate-300 transition text-xs flex items-center gap-1.5">
+                    <i data-lucide="book-open" class="w-4 h-4 text-gold-400"></i>
+                    <span class="hidden sm:inline">Regeln</span>
+                </button>
+                <button id="openSettingsBtn" class="p-2 rounded-xl bg-ocean-800 hover:bg-ocean-700 border border-slate-700/60 text-slate-300 transition text-xs flex items-center gap-1.5">
+                    <i data-lucide="settings" class="w-4 h-4 text-gold-400"></i>
+                    <span class="hidden sm:inline">Setup</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- App Container -->
+    <main class="flex-1 max-w-xl w-full mx-auto px-3 py-4 flex flex-col gap-4 overflow-y-auto">
+
+        <!-- Status Stats Bar -->
+        <div class="grid grid-cols-4 gap-2">
+            <!-- Active Player -->
+            <div class="bg-ocean-900/90 border border-slate-800 rounded-2xl p-2.5 flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] text-slate-400 uppercase font-semibold">Am Zug</span>
+                <span id="activePlayerDisplay" class="font-serif text-sm font-bold text-gold-300 truncate w-full">Spieler 1</span>
+            </div>
+
+            <!-- Roll Counter -->
+            <div class="bg-ocean-900/90 border border-slate-800 rounded-2xl p-2.5 flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] text-slate-400 uppercase font-semibold">Wurf</span>
+                <div class="flex items-baseline gap-0.5">
+                    <span id="rollsUsedDisplay" class="font-bold text-base text-white">0</span>
+                    <span class="text-xs text-slate-500">/3</span>
+                </div>
+            </div>
+
+            <!-- Current Score / Potential -->
+            <div class="bg-ocean-900/90 border border-slate-800 rounded-2xl p-2.5 flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] text-slate-400 uppercase font-semibold">Fracht</span>
+                <span id="currentCargoDisplay" class="font-bold text-base text-emerald-400">0 Pkt</span>
+            </div>
+
+            <!-- Round Count -->
+            <div class="bg-ocean-900/90 border border-slate-800 rounded-2xl p-2.5 flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] text-slate-400 uppercase font-semibold">Runde</span>
+                <span id="roundProgressDisplay" class="font-bold text-sm text-slate-200">1 / 5</span>
+            </div>
+        </div>
+
+        <!-- Lock Sequence Indicator -->
+        <div class="bg-ocean-900/60 border border-slate-800/80 rounded-2xl p-3 flex items-center justify-between gap-1 shadow-lg">
+            <!-- Ship Badge (6) -->
+            <div id="badgeShip" class="flex-1 flex flex-col items-center p-2 rounded-xl border border-slate-800 bg-slate-950/40 opacity-40 transition-all">
+                <i data-lucide="ship" class="w-5 h-5 text-blue-400 mb-0.5"></i>
+                <span class="text-[10px] font-semibold text-slate-400">Schiff</span>
+                <span class="text-xs font-bold text-blue-300">Würfel 6</span>
+            </div>
+
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-600 shrink-0"></i>
+
+            <!-- Captain Badge (5) -->
+            <div id="badgeCaptain" class="flex-1 flex flex-col items-center p-2 rounded-xl border border-slate-800 bg-slate-950/40 opacity-40 transition-all">
+                <i data-lucide="crown" class="w-5 h-5 text-amber-400 mb-0.5"></i>
+                <span class="text-[10px] font-semibold text-slate-400">Kapitän</span>
+                <span class="text-xs font-bold text-amber-300">Würfel 5</span>
+            </div>
+
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-600 shrink-0"></i>
+
+            <!-- Crew Badge (4) -->
+            <div id="badgeCrew" class="flex-1 flex flex-col items-center p-2 rounded-xl border border-slate-800 bg-slate-950/40 opacity-40 transition-all">
+                <i data-lucide="users" class="w-5 h-5 text-emerald-400 mb-0.5"></i>
+                <span class="text-[10px] font-semibold text-slate-400">Mannschaft</span>
+                <span class="text-xs font-bold text-emerald-300">Würfel 4</span>
+            </div>
+        </div>
+
+        <!-- Main Interactive Game Board -->
+        <div class="bg-ocean-900/40 border border-slate-800 rounded-3xl p-5 backdrop-blur-md shadow-2xl flex flex-col items-center gap-5 relative">
+            
+            <!-- Context Message Box -->
+            <div id="statusBanner" class="min-h-[2.5rem] flex items-center justify-center text-center px-2">
+                <p class="text-xs sm:text-sm text-slate-300">Klicke auf <span class="text-gold-300 font-semibold">"Würfeln"</span> um deinen Zug zu starten.</p>
+            </div>
+
+            <!-- Dice Tray (5 Dice Containers) -->
+            <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 py-2 min-h-[80px]">
+                <div id="diceSlot-0"></div>
+                <div id="diceSlot-1"></div>
+                <div id="diceSlot-2"></div>
+                <div id="diceSlot-3"></div>
+                <div id="diceSlot-4"></div>
+            </div>
+
+            <!-- Critical Rule Notice -->
+            <div id="ruleCargoNotice" class="hidden text-[11px] text-center text-gold-300/90 bg-gold-500/10 border border-gold-500/20 px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-gold-400 shrink-0"></i>
+                <span>Regel: Beide Frachtwürfel müssen immer zusammen gewürfelt werden!</span>
+            </div>
+
+            <!-- Action Control Buttons -->
+            <div class="flex items-center justify-center gap-3 w-full max-w-xs mt-1">
+                <button id="rollBtn" class="flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-ocean-950 font-bold text-sm shadow-lg shadow-gold-500/20 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="dices" class="w-4 h-4"></i>
+                    <span id="rollBtnText">Würfeln</span>
+                </button>
+
+                <button id="bankBtn" class="hidden py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>Sichern</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Leaderboard & History Tabs -->
+        <div class="bg-ocean-900/40 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+                <h2 class="font-serif font-bold text-gold-300 text-sm flex items-center gap-2">
+                    <i data-lucide="trophy" class="w-4 h-4 text-gold-400"></i>
+                    Punktestand
+                </h2>
+                <span class="text-[10px] text-slate-500 uppercase tracking-widest">Gesamtübersicht</span>
+            </div>
+
+            <!-- Player Scores List -->
+            <div id="scoreboardList" class="space-y-2 max-h-36 overflow-y-auto pr-1">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Recent Turn Logs -->
+            <div class="pt-2 border-t border-slate-800/60">
+                <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block mb-1">Letzter Zug:</span>
+                <div id="lastActionLog" class="text-xs text-slate-400 italic">Noch keine Züge gespielt.</div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL: Rules -->
+    <div id="rulesModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-ocean-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl relative max-h-[85vh] overflow-y-auto">
+            <button id="closeRulesBtn" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-2.5 mb-4 text-gold-300">
+                <i data-lucide="book-open" class="w-6 h-6"></i>
+                <h3 class="font-serif text-xl font-bold">Spielregeln</h3>
+            </div>
+            
+            <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p><strong class="text-white">Ziel:</strong> Erreiche in jedem Durchgang die höchste Fracht (Punkte der verbleibenden 2 Würfel).</p>
+                
+                <div class="bg-ocean-950 p-3 rounded-2xl border border-slate-800 space-y-2">
+                    <p class="font-semibold text-gold-400 text-[11px] uppercase tracking-wider">Zwingende Reihenfolge:</p>
+                    <ul class="space-y-1.5">
+                        <li class="flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-blue-900 text-blue-300 font-bold text-xs flex items-center justify-center">1</span>
+                            <span><strong>Schiff (6):</strong> Muss als Erstes fallen.</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-amber-900 text-amber-300 font-bold text-xs flex items-center justify-center">2</span>
+                            <span><strong>Kapitän (5):</strong> Erst nach dem Schiff gültig.</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-emerald-900 text-emerald-300 font-bold text-xs flex items-center justify-center">3</span>
+                            <span><strong>Mannschaft (4):</strong> Erst nach dem Kapitän gültig.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="space-y-2">
+                    <p><strong class="text-white">Fracht-Regel:</strong></p>
+                    <ul class="list-disc pl-4 space-y-1 text-slate-300">
+                        <li>Sobald 6, 5 und 4 gesichert sind, bilden die letzten 2 Würfel die <strong>Fracht</strong> (2 bis 12 Punkte).</li>
+                        <li class="text-gold-300 font-semibold">WICHTIG: Möchtest du nachwürfeln, um mehr Punkte zu bekommen, musst du IMMER BEIDE Frachtwürfel zusammen neu würfeln!</li>
+                        <li>Du hast maximal <strong>3 Würfe</strong> pro Zug.</li>
+                        <li>Fehlen nach dem 3. Wurf 6, 5 oder 4, gibt es <strong>0 Punkte</strong>.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <button id="understandRulesBtn" class="mt-5 w-full py-3 bg-gold-500 hover:bg-gold-400 text-ocean-950 font-bold rounded-2xl transition">
+                Verstanden
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL: Settings / Game Setup -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-ocean-900 border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl relative">
+            <button id="closeSettingsBtn" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            
+            <div class="flex items-center gap-2 mb-4 text-gold-300">
+                <i data-lucide="sliders" class="w-6 h-6"></i>
+                <h3 class="font-serif text-xl font-bold">Spiel-Setup</h3>
+            </div>
+
+            <div class="space-y-4 text-xs sm:text-sm">
+                <div>
+                    <label class="block text-slate-400 font-semibold mb-1.5 uppercase text-[10px]">Rundenanzahl</label>
+                    <select id="settingRoundsSelect" class="w-full bg-ocean-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-gold-500">
+                        <option value="3">3 Runden</option>
+                        <option value="5" selected>5 Runden</option>
+                        <option value="10">10 Runden</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-slate-400 font-semibold mb-1.5 uppercase text-[10px]">Spieler (1 - 4)</label>
+                    <div id="playerConfigInputs" class="space-y-2 max-h-36 overflow-y-auto pr-1">
+                        <!-- Dynamic Player Inputs -->
+                    </div>
+                    <button id="addPlayerBtn" class="mt-2 text-xs text-gold-400 hover:text-gold-300 flex items-center gap-1 font-semibold">
+                        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                        <span>Spieler hinzufügen</span>
+                    </button>
+                </div>
+            </div>
+
+            <button id="applySetupBtn" class="mt-6 w-full py-3 bg-gold-500 hover:bg-gold-400 text-ocean-950 font-bold rounded-2xl transition">
+                Neues Spiel starten
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL: Winner Celebration -->
+    <div id="winnerModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-ocean-900 border border-gold-500/50 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl relative">
+            <div class="w-14 h-14 bg-gold-500/20 text-gold-400 border border-gold-500/40 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="trophy" class="w-7 h-7"></i>
+            </div>
+            
+            <h3 class="font-serif text-xl font-bold text-gold-300 mb-1">Spiel Beendet!</h3>
+            <p id="winnerText" class="text-slate-300 text-xs mb-4">Gewinner ist ...</p>
+
+            <div id="finalScoreTable" class="bg-ocean-950 rounded-2xl p-3 border border-slate-800 mb-5 space-y-2 text-left text-xs">
+                <!-- Final Rankings -->
+            </div>
+
+            <button id="restartGameBtn" class="w-full py-3 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-ocean-950 font-bold rounded-2xl shadow-lg transition">
+                Erneut Spielen
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Engine -->
+    <script>
+        // Game State Variables
+        let playersList = ["Spieler 1"];
+        let playerScores = [0];
+        let activePlayerIdx = 0;
+        let currentRound = 1;
+        let totalRounds = 5;
+
+        let rollCount = 0; // 0 to 3
+        let currentDiceValues = [1, 1, 1, 1, 1];
+        
+        // Locked state flags
+        let hasShip = false;    // 6
+        let hasCaptain = false; // 5
+        let hasCrew = false;    // 4
+
+        let isRollingAnimation = false;
+
+        // Web Audio API Sound Synthesizer
+        let audioContext = null;
+
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        }
+
+        function triggerSound(type) {
+            try {
+                initAudio();
+                if (!audioContext) return;
+
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+
+                const now = audioContext.currentTime;
+
+                if (type === 'roll') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'lock') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } else if (type === 'win') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.09);
+                    osc.frequency.setValueAtTime(659.25, now + 0.18);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                }
+            } catch (e) {
+                console.warn('Audio play issue:', e);
+            }
+        }
+
+        // Render Dice Pips Pattern
+        function generateDiceFaceHTML(value) {
+            const pipPatterns = {
+                1: [4],
+                2: [0, 8],
+                3: [0, 4, 8],
+                4: [0, 2, 6, 8],
+                5: [0, 2, 4, 6, 8],
+                6: [0, 2, 3, 5, 6, 8]
+            };
+
+            const activePips = pipPatterns[value] || [];
+            let html = '';
+            for (let i = 0; i < 9; i++) {
+                if (activePips.includes(i)) {
+                    html += `<div class="dot-slot"><div class="dot-pip"></div></div>`;
+                } else {
+                    html += `<div></div>`;
+                }
+            }
+            return html;
+        }
+
+        // Attach DOM event listeners cleanly
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            document.getElementById('rollBtn').addEventListener('click', handleRollAction);
+            document.getElementById('bankBtn').addEventListener('click', bankScoreEarly);
+            document.getElementById('openRulesBtn').addEventListener('click', () => toggleModal('rulesModal', true));
+            document.getElementById('closeRulesBtn').addEventListener('click', () => toggleModal('rulesModal', false));
+            document.getElementById('understandRulesBtn').addEventListener('click', () => toggleModal('rulesModal', false));
+            
+            document.getElementById('openSettingsBtn').addEventListener('click', () => {
+                renderSetupPlayerInputs();
+                toggleModal('settingsModal', true);
+            });
+            document.getElementById('closeSettingsBtn').addEventListener('click', () => toggleModal('settingsModal', false));
+            document.getElementById('applySetupBtn').addEventListener('click', applySetupAndReset);
+            document.getElementById('addPlayerBtn').addEventListener('click', addNewPlayerInput);
+            document.getElementById('restartGameBtn').addEventListener('click', resetWholeGame);
+
+            renderSetupPlayerInputs();
+            resetWholeGame();
+        });
+
+        function toggleModal(modalId, show) {
+            const modal = document.getElementById(modalId);
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        function renderSetupPlayerInputs() {
+            const container = document.getElementById('playerConfigInputs');
+            container.innerHTML = '';
+            playersList.forEach((name, i) => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center gap-2';
+                div.innerHTML = `
+                    <input type="text" value="${name}" data-index="${i}" class="player-name-input flex-1 bg-ocean-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-gold-500">
+                    ${playersList.length > 1 ? `
+                        <button class="remove-player-btn text-slate-500 hover:text-red-400 p-1" data-index="${i}">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    ` : ''}
+                `;
+                container.appendChild(div);
+            });
+
+            // Re-bind dynamic inputs & remove buttons
+            container.querySelectorAll('.player-name-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const idx = parseInt(e.target.getAttribute('data-index'));
+                    if (e.target.value.trim() !== '') {
+                        playersList[idx] = e.target.value.trim();
+                    }
+                });
+            });
+
+            container.querySelectorAll('.remove-player-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(e.currentTarget.getAttribute('data-index'));
+                    removePlayerInput(idx);
+                });
+            });
+
+            lucide.createIcons();
+        }
+
+        function addNewPlayerInput() {
+            if (playersList.length < 4) {
+                playersList.push(`Spieler ${playersList.length + 1}`);
+                renderSetupPlayerInputs();
+            }
+        }
+
+        function removePlayerInput(idx) {
+            if (playersList.length > 1) {
+                playersList.splice(idx, 1);
+                renderSetupPlayerInputs();
+            }
+        }
+
+        function applySetupAndReset() {
+            totalRounds = parseInt(document.getElementById('settingRoundsSelect').value);
+            toggleModal('settingsModal', false);
+            resetWholeGame();
+        }
+
+        function resetWholeGame() {
+            playerScores = new Array(playersList.length).fill(0);
+            activePlayerIdx = 0;
+            currentRound = 1;
+            
+            toggleModal('winnerModal', false);
+            document.getElementById('lastActionLog').innerText = "Noch keine Züge gespielt.";
+            updateScoreboardUI();
+            startNewTurn();
+        }
+
+        function startNewTurn() {
+            rollCount = 0;
+            hasShip = false;
+            hasCaptain = false;
+            hasCrew = false;
+            currentDiceValues = [1, 1, 1, 1, 1];
+
+            updateUI();
+            
+            document.getElementById('statusBanner').innerHTML = `
+                <p class="text-xs sm:text-sm text-slate-300">Bereit! Klicke auf <span class="text-gold-300 font-semibold">"Würfeln"</span> um zu beginnen.</p>
+            `;
+            document.getElementById('ruleCargoNotice').classList.add('hidden');
+        }
+
+        function calculateCargoSum() {
+            if (!hasShip || !hasCaptain || !hasCrew) return 0;
+            return currentDiceValues[3] + currentDiceValues[4];
+        }
+
+        function handleRollAction() {
+            if (isRollingAnimation || rollCount >= 3) return;
+
+            isRollingAnimation = true;
+            triggerSound('roll');
+            rollCount++;
+
+            const rollBtn = document.getElementById('rollBtn');
+            rollBtn.disabled = true;
+
+            let indicesToRoll = [];
+            if (!hasShip) {
+                indicesToRoll = [0, 1, 2, 3, 4];
+            } else if (!hasCaptain) {
+                indicesToRoll = [1, 2, 3, 4];
+            } else if (!hasCrew) {
+                indicesToRoll = [2, 3, 4];
+            } else {
+                // STRIKTE FRACHT-REGEL: Beide Frachtwürfel müssen zusammen neu gewürfelt werden!
+                indicesToRoll = [3, 4];
+            }
+
+            // Animate rolling dice slots
+            indicesToRoll.forEach(idx => {
+                const el = document.getElementById(`diceSlot-${idx}`);
+                if (el && el.firstElementChild) {
+                    el.firstElementChild.classList.add('rolling-animation');
+                }
+            });
+
+            setTimeout(() => {
+                // Generate random numbers
+                indicesToRoll.forEach(idx => {
+                    currentDiceValues[idx] = Math.floor(Math.random() * 6) + 1;
+                });
+
+                evaluateDiceLocks();
+
+                isRollingAnimation = false;
+                rollBtn.disabled = false;
+
+                updateUI();
+                checkTurnProgress();
+            }, 450);
+        }
+
+        function evaluateDiceLocks() {
+            let newlyLocked = false;
+
+            // Check Ship (6)
+            if (!hasShip) {
+                const idx6 = currentDiceValues.indexOf(6);
+                if (idx6 !== -1) {
+                    hasShip = true;
+                    newlyLocked = true;
+                    currentDiceValues.splice(idx6, 1);
+                    currentDiceValues.unshift(6);
+                }
+            }
+
+            // Check Captain (5)
+            if (hasShip && !hasCaptain) {
+                const pool = currentDiceValues.slice(1);
+                const idx5 = pool.indexOf(5);
+                if (idx5 !== -1) {
+                    hasCaptain = true;
+                    newlyLocked = true;
+                    const actualIdx = idx5 + 1;
+                    currentDiceValues.splice(actualIdx, 1);
+                    currentDiceValues.splice(1, 0, 5);
+                }
+            }
+
+            // Check Crew (4)
+            if (hasShip && hasCaptain && !hasCrew) {
+                const pool = currentDiceValues.slice(2);
+                const idx4 = pool.indexOf(4);
+                if (idx4 !== -1) {
+                    hasCrew = true;
+                    newlyLocked = true;
+                    const actualIdx = idx4 + 2;
+                    currentDiceValues.splice(actualIdx, 1);
+                    currentDiceValues.splice(2, 0, 4);
+                }
+            }
+
+            if (newlyLocked) {
+                triggerSound('lock');
+            }
+        }
+
+        function checkTurnProgress() {
+            const banner = document.getElementById('statusBanner');
+            const notice = document.getElementById('ruleCargoNotice');
+
+            if (hasShip && hasCaptain && hasCrew) {
+                notice.classList.remove('hidden');
+                const cargoScore = calculateCargoSum();
+                
+                if (rollCount < 3) {
+                    banner.innerHTML = `
+                        <p class="text-emerald-400 font-semibold text-xs sm:text-sm">
+                            Kombination vollständig! Fracht: <span class="text-base font-bold">${cargoScore} Pkt</span> (${currentDiceValues[3]} + ${currentDiceValues[4]}).
+                            <br><span class="text-slate-400 font-normal text-[11px]">Sichern oder beide Frachtwürfel nochmal würfeln?</span>
+                        </p>
+                    `;
+                } else {
+                    banner.innerHTML = `
+                        <p class="text-emerald-400 font-bold text-xs sm:text-sm">
+                            3. Wurf beendet! Fracht: ${cargoScore} Punkte.
+                        </p>
+                    `;
+                }
+            } else {
+                notice.classList.add('hidden');
+                let missing = [];
+                if (!hasShip) missing.push("Schiff (6)");
+                if (!hasCaptain) missing.push("Kapitän (5)");
+                if (!hasCrew) missing.push("Mannschaft (4)");
+
+                if (rollCount < 3) {
+                    banner.innerHTML = `
+                        <p class="text-amber-400 font-medium text-xs sm:text-sm">
+                            Benötigt: <span class="font-bold text-white">${missing.join(", ")}</span>.
+                        </p>
+                    `;
+                } else {
+                    banner.innerHTML = `
+                        <p class="text-red-400 font-bold text-xs sm:text-sm">
+                            3. Wurf vorbei. Mannschaft unvollständig -> 0 Punkte.
+                        </p>
+                    `;
+                }
+            }
+
+            if (rollCount >= 3) {
+                setTimeout(() => {
+                    commitTurnScore();
+                }, 1200);
+            }
+        }
+
+        function bankScoreEarly() {
+            if (rollCount > 0 && hasShip && hasCaptain && hasCrew) {
+                commitTurnScore();
+            }
+        }
+
+        function commitTurnScore() {
+            const finalCargo = calculateCargoSum();
+            playerScores[activePlayerIdx] += finalCargo;
+
+            const logMsg = `${playersList[activePlayerIdx]} (Runde ${currentRound}): ${hasCrew ? `${finalCargo} Pkt (Fracht: ${currentDiceValues[3]}+${currentDiceValues[4]})` : '0 Pkt (Fehlende Mannschaft)'}`;
+            document.getElementById('lastActionLog').innerText = logMsg;
+            
+            updateScoreboardUI();
+
+            activePlayerIdx++;
+            if (activePlayerIdx >= playersList.length) {
+                activePlayerIdx = 0;
+                currentRound++;
+            }
+
+            if (currentRound > totalRounds) {
+                showWinnerModal();
+            } else {
+                startNewTurn();
+            }
+        }
+
+        function updateUI() {
+            // Display numbers
+            document.getElementById('activePlayerDisplay').innerText = playersList[activePlayerIdx];
+            document.getElementById('rollsUsedDisplay').innerText = rollCount;
+            document.getElementById('roundProgressDisplay').innerText = `${currentRound} / ${totalRounds}`;
+            document.getElementById('currentCargoDisplay').innerText = `${calculateCargoSum()} Pkt`;
+
+            // Lock badges
+            const bShip = document.getElementById('badgeShip');
+            const bCapt = document.getElementById('badgeCaptain');
+            const bCrew = document.getElementById('badgeCrew');
+
+            bShip.className = `flex-1 flex flex-col items-center p-2 rounded-xl border transition-all ${hasShip ? 'border-blue-500 bg-blue-950/70 opacity-100 shadow-md shadow-blue-500/20' : 'border-slate-800 bg-slate-950/40 opacity-40'}`;
+            bCapt.className = `flex-1 flex flex-col items-center p-2 rounded-xl border transition-all ${hasCaptain ? 'border-amber-500 bg-amber-950/70 opacity-100 shadow-md shadow-amber-500/20' : 'border-slate-800 bg-slate-950/40 opacity-40'}`;
+            bCrew.className = `flex-1 flex flex-col items-center p-2 rounded-xl border transition-all ${hasCrew ? 'border-emerald-500 bg-emerald-950/70 opacity-100 shadow-md shadow-emerald-500/20' : 'border-slate-800 bg-slate-950/40 opacity-40'}`;
+
+            // Render Dice
+            for (let i = 0; i < 5; i++) {
+                const slot = document.getElementById(`diceSlot-${i}`);
+                const val = currentDiceValues[i];
+                
+                let lockedClass = '';
+
+                if (i === 0 && hasShip) {
+                    lockedClass = 'locked-ship';
+                } else if (i === 1 && hasCaptain) {
+                    lockedClass = 'locked-captain';
+                } else if (i === 2 && hasCrew) {
+                    lockedClass = 'locked-crew';
+                } else if (hasShip && hasCaptain && hasCrew) {
+                    lockedClass = 'locked-cargo';
+                }
+
+                slot.innerHTML = `
+                    <div class="dice-box ${lockedClass}">
+                        ${generateDiceFaceHTML(val)}
+                    </div>
+                `;
+            }
+
+            // Update Control Buttons
+            const rollBtn = document.getElementById('rollBtn');
+            const rollBtnText = document.getElementById('rollBtnText');
+            const bankBtn = document.getElementById('bankBtn');
+
+            if (hasShip && hasCaptain && hasCrew && rollCount < 3) {
+                rollBtnText.innerText = "Fracht würfeln";
+                bankBtn.classList.remove('hidden');
+            } else {
+                rollBtnText.innerText = rollCount === 0 ? "Würfeln" : "Nächster Wurf";
+                bankBtn.classList.add('hidden');
+            }
+
+            if (rollCount >= 3) {
+                rollBtn.disabled = true;
+                rollBtn.classList.add('opacity-50');
+            } else {
+                rollBtn.disabled = false;
+                rollBtn.classList.remove('opacity-50');
+            }
+        }
+
+        function updateScoreboardUI() {
+            const list = document.getElementById('scoreboardList');
+            list.innerHTML = '';
+
+            playersList.forEach((name, idx) => {
+                const isCurrent = idx === activePlayerIdx && currentRound <= totalRounds;
+                const div = document.createElement('div');
+                div.className = `flex items-center justify-between p-2 rounded-xl border transition-all ${
+                    isCurrent 
+                        ? 'bg-gold-500/10 border-gold-500/50 text-gold-300 font-semibold' 
+                        : 'bg-ocean-950/60 border-slate-800 text-slate-300'
+                }`;
+                div.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-1.5 h-1.5 rounded-full ${isCurrent ? 'bg-gold-400 animate-pulse' : 'bg-slate-600'}"></span>
+                        <span class="text-xs">${name}</span>
+                    </div>
+                    <span class="font-mono font-bold text-xs text-white">${playerScores[idx]} Pkt</span>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function showWinnerModal() {
+            triggerSound('win');
+            
+            let maxScore = -1;
+            let winners = [];
+
+            playersList.forEach((p, i) => {
+                const score = playerScores[i];
+                if (score > maxScore) {
+                    maxScore = score;
+                    winners = [p];
+                } else if (score === maxScore) {
+                    winners.push(p);
+                }
+            });
+
+            const winnerText = document.getElementById('winnerText');
+            if (winners.length === 1) {
+                winnerText.innerHTML = `<strong class="text-gold-300 text-sm">${winners[0]}</strong> gewinnt mit <strong>${maxScore} Punkten</strong>! 🏆`;
+            } else {
+                winnerText.innerHTML = `Unentschieden zwischen <strong class="text-gold-300">${winners.join(' & ')}</strong> mit <strong>${maxScore} Punkten</strong>!`;
+            }
+
+            const table = document.getElementById('finalScoreTable');
+            table.innerHTML = playersList.map((p, idx) => `
+                <div class="flex justify-between items-center py-1 border-b border-slate-800/80 last:border-0">
+                    <span class="text-slate-300">${p}</span>
+                    <span class="font-bold text-gold-400 font-mono">${playerScores[idx]} Pkt</span>
+                </div>
+            `).join('');
+
+            toggleModal('winnerModal', true);
+        }
+    </script>
+</body>
+</html>
